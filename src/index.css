@@ -8,50 +8,57 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 45 100% 98%;
+    --foreground: 221 51% 16%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 221 51% 16%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 221 51% 16%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 0 66% 47%;
+    --primary-deep: 0 68% 36%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 224 76% 48%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 51 21% 94%;
+    --muted-foreground: 217 18% 39%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 43 100% 60%;
+    --accent-foreground: 221 51% 16%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 66% 47%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 108 8% 87%;
+    --input: 108 8% 87%;
+    --ring: 224 76% 48%;
 
-    --radius: 0.5rem;
+    --radius: 1rem;
+
+    /* Game tints */
+    --reasoning: 220 75% 95%;
+    --memory: 95 35% 93%;
+    --numbers: 42 100% 92%;
+    --speed: 280 33% 95%;
+    --hero: 220 60% 96%;
+    --hero-line: 219 63% 87%;
+    --leaf: 140 31% 28%;
+    --plum: 276 29% 41%;
+
+    --shadow-soft: 0 5px 0 hsl(var(--foreground) / 0.03);
+    --shadow-play: 0 4px 0 hsl(var(--primary-deep));
 
     --sidebar-background: 0 0% 98%;
-
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
@@ -99,7 +106,94 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html {
+    font-size: 106.25%;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-bold tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-4 ring-secondary/40;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.18em];
+  }
+
+  .card-soft {
+    @apply rounded-3xl border border-border bg-card;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .btn-play {
+    @apply inline-flex min-h-[3.75rem] items-center justify-center gap-3 rounded-xl bg-primary px-7 text-xl font-bold text-primary-foreground transition-transform active:translate-y-0.5;
+    box-shadow: var(--shadow-play);
+  }
+
+  .btn-play:hover {
+    filter: brightness(1.06);
+  }
+
+  .btn-soft {
+    @apply inline-flex min-h-[3.25rem] items-center justify-center gap-2.5 rounded-xl border border-hero-line bg-card px-5 text-lg font-bold text-secondary transition-colors hover:bg-reasoning disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card;
+  }
+
+  .btn-blue {
+    @apply inline-flex min-h-[3.25rem] items-center justify-center gap-2.5 rounded-xl bg-secondary px-5 text-lg font-bold text-secondary-foreground transition-colors hover:bg-secondary/90 disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .tile {
+    @apply flex items-center justify-center rounded-2xl border border-border bg-card;
+  }
+}
+
+@layer utilities {
+  @keyframes gentle-pop {
+    0% {
+      transform: scale(0.92);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes soft-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 hsl(var(--accent) / 0.9);
+    }
+    50% {
+      box-shadow: 0 0 0 7px hsl(var(--accent) / 0.45);
+    }
+  }
+
+  .animate-gentle-pop {
+    animation: gentle-pop 0.35s ease-out both;
+  }
+
+  .animate-soft-glow {
+    animation: soft-glow 1.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-gentle-pop,
+    .animate-soft-glow {
+      animation: none;
+    }
+    .animate-soft-glow {
+      box-shadow: 0 0 0 5px hsl(var(--accent) / 0.8);
+    }
   }
 }

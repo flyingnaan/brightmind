@@ -22,7 +22,15 @@ export default {
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          deep: "hsl(var(--primary-deep))",
         },
+        reasoning: "hsl(var(--reasoning))",
+        memory: "hsl(var(--memory))",
+        numbers: "hsl(var(--numbers))",
+        speed: "hsl(var(--speed))",
+        hero: { DEFAULT: "hsl(var(--hero))", line: "hsl(var(--hero-line))" },
+        leaf: "hsl(var(--leaf))",
+        plum: "hsl(var(--plum))",
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
           foreground: "hsl(var(--secondary-foreground))",
@@ -57,6 +65,9 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+      },
+      fontFamily: {
+        sans: ['"Atkinson Hyperlegible"', "Arial", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",
