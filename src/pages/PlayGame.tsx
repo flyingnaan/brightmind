@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Minus, PartyPopper, Plus, RotateCcw } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import MathsGame from "@/components/game/MathsGame";
@@ -8,35 +8,103 @@ import SudokuGame from "@/components/game/SudokuGame";
 import { GameProps } from "@/components/game/GameParts";
 import { useProgress } from "@/hooks/use-progress";
 import { getGame } from "@/lib/games";
-import { dateKey, GameId, MAX_LEVEL, progressStore, recordWin, setLevel } from "@/lib/progress";
+import { clearNotice, GameId, MAX_LEVEL, progressStore, recordRound, setLevel } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 import NotFound from "./NotFound";
 
 const SCREENS: Record<GameId, (p: GameProps) => JSX.Element> = { sudoku: SudokuGame, memory: MemoryGame, maths: MathsGame, spot: SpotGame };
+
+type LevelChange = "up" | "down" | null;
+interface Track {
+  game: GameId;
+  level: number;
+  startedAt: Date;
+  mistakes: number;
+  hints: number;
+  moved: boolean;
+  ended: boolean;
+}
+const newTrack = (game: GameId, level: number): Track => ({ game, level, startedAt: new Date(), mistakes: 0, hints: 0, moved: false, ended: false });
+
+/** Saves the round being tracked. A round left without a single move is not saved. */
+function endRound(t: Track | null, outcome: "completed" | "quit", adapt: boolean): LevelChange {
+  if (!t || t.ended || (outcome === "quit" && !t.moved)) return null;
+  t.ended = true;
+  const ended = new Date();
+  let change: LevelChange = null;
+  progressStore.update((p) => {
+    const result = recordRound(
+      p,
+      {
+        id: crypto.randomUUID(),
+        game: t.game,
+        level: t.level,
+        startedAt: t.startedAt.toISOString(),
+        endedAt: ended.toISOString(),
+        outcome,
+        durationSeconds: Math.max(0, Math.round((ended.getTime() - t.startedAt.getTime()) / 1000)),
+        mistakes: t.mistakes,
+        hints: t.hints,
+      },
+      adapt,
+    );
+    change = result.change;
+    return result.progress;
+  });
+  return change;
+}
 
 export default function PlayGame() {
   const { gameId } = useParams();
   const game = getGame(gameId);
   const progress = useProgress();
   const [round, setRound] = useState(0);
-  const [done, setDone] = useState<{ level: number; helped: boolean } | null>(null);
+  const [done, setDone] = useState<{ level: number; change: LevelChange } | null>(null);
+  const track = useRef<Track | null>(null);
+  const id = game?.id;
+
+  // Leaving a round part-way saves it as left unfinished.
+  useEffect(() => {
+    if (!id) return;
+    track.current = newTrack(id, progressStore.get().levels[id]);
+    setDone(null);
+    return () => {
+      endRound(track.current, "quit", true);
+    };
+  }, [id]);
 
   if (!game) return <NotFound />;
   const level = progress.levels[game.id];
   const Screen = SCREENS[game.id];
   const Icon = game.icon;
 
+  const notice = done ? undefined : progress.notice[game.id];
+
   const restart = () => {
+    track.current = newTrack(game.id, progressStore.get().levels[game.id]);
     setDone(null);
     setRound((r) => r + 1);
   };
+  // The player's own choice decides the level, so the round they were in does not feed the level rules.
   const change = (by: number) => {
+    endRound(track.current, "quit", false);
     progressStore.update((p) => setLevel(p, game.id, level + by));
     restart();
   };
-  const complete = (helped: boolean) => {
-    progressStore.update((p) => recordWin(p, game.id, level, dateKey(new Date()), helped));
-    setDone({ level, helped });
+  const complete = () => {
+    const result = endRound(track.current, "completed", true);
+    progressStore.update((p) => clearNotice(p, game.id));
+    setDone({ level, change: result });
+  };
+  const report: GameProps["report"] = (what) => {
+    const t = track.current;
+    if (!t || t.ended) return;
+    if (what === "mistake") t.mistakes++;
+    else if (what === "hint") t.hints++;
+    else if (!t.moved) {
+      t.moved = true;
+      progressStore.update((p) => clearNotice(p, game.id));
+    }
   };
 
   const levelControls = (
@@ -81,11 +149,11 @@ export default function PlayGame() {
             <h2 className="mt-6 text-4xl tracking-tighter">Lovely! You finished it.</h2>
             <p className="mx-auto mt-3 max-w-lg text-xl text-muted-foreground">
               Today is counted on your calendar.{" "}
-              {level > done.level
-                ? `You did that all by yourself, so your next game is Level ${level}.`
-                : done.helped
-                  ? `A little help is always fine. Your next game stays at Level ${level}.`
-                  : "You’re at the top level — wonderful."}
+              {done.change === "up"
+                ? `You’re doing so well that your next game is Level ${level}.`
+                : done.change === "down"
+                  ? `Let’s try a gentler one next: Level ${level}. You can choose harder any time.`
+                  : `Your next game stays at Level ${level}.`}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <button type="button" className="btn-play" onClick={restart}>
@@ -100,7 +168,16 @@ export default function PlayGame() {
             </div>
           </section>
         ) : (
-          <Screen key={`${game.id}-${level}-${round}`} level={level} onComplete={complete} levelControls={levelControls} />
+          <>
+            {notice && (
+              <p role="status" className="mb-5 rounded-2xl border border-hero-line bg-hero px-5 py-4 text-lg">
+                {notice === "down"
+                  ? `Let’s try a gentler one. This game is now Level ${level} — you can choose harder any time.`
+                  : `You’ve been doing so well that this game is now Level ${level}. You can choose easier any time.`}
+              </p>
+            )}
+            <Screen key={`${game.id}-${level}-${round}`} level={level} onComplete={complete} report={report} levelControls={levelControls} />
+          </>
         )}
       </div>
       <p className="mt-8 text-center text-muted-foreground">No timer. Take a breath, take a break, take your time.</p>

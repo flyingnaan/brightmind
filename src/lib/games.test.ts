@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { countSolutions, generateSudoku, nextStep, SUDOKU_LEVELS } from "./sudoku";
 import { makeQuestion } from "./maths";
 import { buildDeck, memoryLevel } from "./memory";
-import { currentStreak, emptyProgress, longestStreak, recordWin, setLevel } from "./progress";
+import { currentStreak, emptyProgress, GameId, longestStreak, mergeCloud, Progress, recordRound, RoundRecord, setLevel } from "./progress";
 
 describe("sudoku", () => {
   it.each([1, 2, 3, 4, 5])("level %i has one answer and a valid grid", (level) => {
@@ -56,21 +56,76 @@ describe("memory match", () => {
   });
 });
 
+const round = (game: GameId, level: number, over: Partial<RoundRecord> = {}): RoundRecord => ({
+  id: `r${n++}`,
+  game,
+  level,
+  startedAt: "2026-12-23T10:00:00.000Z",
+  endedAt: "2026-12-23T10:05:00.000Z",
+  outcome: "completed",
+  durationSeconds: 300,
+  mistakes: 0,
+  hints: 0,
+  ...over,
+});
+let n = 0;
+const play = (p: Progress, r: RoundRecord) => recordRound(p, r).progress;
+
 describe("progress", () => {
-  it("counts the day once and moves up a level only without help", () => {
-    let p = recordWin(emptyProgress(), "sudoku", 1, "2026-12-23", false);
-    expect(p.days).toEqual(["2026-12-23"]);
+  it("counts the day once and moves up after two clean rounds in a row", () => {
+    let p = play(emptyProgress(), round("sudoku", 1));
+    expect(p.levels.sudoku).toBe(1);
+    p = play(p, round("sudoku", 1));
     expect(p.levels.sudoku).toBe(2);
-    p = recordWin(p, "sudoku", 2, "2026-12-23", true);
-    expect(p.days).toEqual(["2026-12-23"]);
-    expect(p.levels.sudoku).toBe(2);
+    expect(p.notice.sudoku).toBe("up");
+    expect(p.days.length).toBe(1);
     expect(p.finished.sudoku).toBe(2);
-    expect(p.best.sudoku).toBe(2);
+    expect(p.best.sudoku).toBe(1);
+  });
+
+  it("moves down after two hard rounds in a row, and a quit round counts as hard", () => {
+    let p = setLevel(emptyProgress(), "maths", 3);
+    p = play(p, round("maths", 3, { hints: 3 }));
+    expect(p.levels.maths).toBe(3);
+    p = play(p, round("maths", 3, { outcome: "quit" }));
+    expect(p.levels.maths).toBe(2);
+    expect(p.notice.maths).toBe("down");
+    expect(p.finished.maths).toBe(1);
+  });
+
+  it("starts the count again when a different kind of round comes between", () => {
+    let p = play(emptyProgress(), round("spot", 1));
+    p = play(p, round("spot", 1, { hints: 1 }));
+    p = play(p, round("spot", 1));
+    expect(p.levels.spot).toBe(1);
+    expect(p.streaks.spot.clean).toBe(1);
+  });
+
+  it("leaves the level alone when the player chose it themselves", () => {
+    let p = play(emptyProgress(), round("memory", 1));
+    p = setLevel(p, "memory", 1);
+    p = recordRound(p, round("memory", 1), false).progress;
+    p = play(p, round("memory", 1));
+    expect(p.levels.memory).toBe(1);
   });
 
   it("never goes past level 5 or below level 1", () => {
-    expect(recordWin(emptyProgress(), "maths", 5, "2026-12-23", false).levels.maths).toBe(5);
-    expect(setLevel(emptyProgress(), "maths", 0).levels.maths).toBe(1);
+    let p = setLevel(emptyProgress(), "maths", 9);
+    expect(p.levels.maths).toBe(5);
+    p = play(play(p, round("maths", 5)), round("maths", 5));
+    expect(p.levels.maths).toBe(5);
+    p = setLevel(p, "maths", 0);
+    p = play(play(p, round("maths", 1, { outcome: "quit" })), round("maths", 1, { outcome: "quit" }));
+    expect(p.levels.maths).toBe(1);
+  });
+
+  it("joins a guest's rounds with the account's without counting any twice", () => {
+    const local = play(emptyProgress(), round("sudoku", 1, { id: "same" }));
+    const merged = mergeCloud(local, "user-1", [round("sudoku", 1, { id: "same" }), round("sudoku", 1, { id: "other" })], []);
+    expect(merged.rounds.length).toBe(2);
+    expect(merged.finished.sudoku).toBe(2);
+    expect(merged.owner).toBe("user-1");
+    expect(mergeCloud(merged, "user-2", [], []).rounds.length).toBe(0);
   });
 
   it("counts days in a row, forgiving a day not yet played", () => {

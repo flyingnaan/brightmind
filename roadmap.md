@@ -5,3 +5,9 @@
 - [x] Memory Match and Quick Maths working well
 - [x] Playable Spot It game
 - [x] Streaks and best levels on My Progress
+- [x] Level rules: two clean rounds in a row move up, two hard rounds move down, player's own choice always wins
+- [x] Round records saved on the device (game, level, mistakes, hints, finished or left)
+- [ ] Account page: optional email-link sign-in, sign out, "Delete my data" (saving code exists but is not switched on; delete function not yet deployed)
+- [ ] My Progress: level-over-time chart, week/month counts, encouragement line
+- [ ] Admin totals page for the owner only (server-checked)
+- [ ] How It Works: plain-words note on what is collected
