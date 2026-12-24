@@ -4,6 +4,8 @@ import { Eye, Lightbulb } from "lucide-react";
 export interface GameProps {
   level: number;
   onComplete: (helped: boolean) => void;
+  /** Tells the page what happened, for the round record: any move, a mistake, or a hint asked for. */
+  report: (what: "move" | "mistake" | "hint") => void;
   levelControls: ReactNode;
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Anchor, Apple, Bell, Bird, Brain, Cat, Cloud, Dog, Fish, Flower2, Gift, Heart, Key, Leaf, Moon, Music, Star, Sun, Umbrella } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { buildDeck, memoryLevel } from "@/lib/memory";
+import { buildDeck, isSeenMismatch, memoryLevel } from "@/lib/memory";
 import { GameBoardCard, GameFooter, GameProps, HintPanel, StatusLine } from "./GameParts";
 
 const PICTURES = [
@@ -12,7 +12,7 @@ const PICTURES = [
   { name: "Anchor", icon: Anchor }, { name: "Music note", icon: Music },
 ];
 
-export default function MemoryGame({ level, onComplete, levelControls }: GameProps) {
+export default function MemoryGame({ level, onComplete, report, levelControls }: GameProps) {
   const { pairs, cols } = memoryLevel(level);
   const deck = useMemo(() => buildDeck(level, PICTURES.length), [level]);
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -21,6 +21,7 @@ export default function MemoryGame({ level, onComplete, levelControls }: GamePro
   const [glow, setGlow] = useState<number | null>(null);
   const [status, setStatus] = useState("Turn over two cards and look for a pair.");
   const helped = useRef(false);
+  const seen = useRef(new Set<number>());
   const timers = useRef<number[]>([]);
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
@@ -29,8 +30,10 @@ export default function MemoryGame({ level, onComplete, levelControls }: GamePro
   const turn = (i: number) => {
     if (peek || flipped.length === 2 || flipped.includes(i) || matched.includes(deck[i])) return;
     const now = [...flipped, i];
+    report("move");
     setFlipped(now);
     if (glow === i) setGlow(null);
+    if (now.length === 2) later(() => now.forEach((c) => seen.current.add(c)), 0);
     if (now.length < 2) return setStatus(`${PICTURES[deck[i]].name}. Now find its partner.`);
     if (deck[now[0]] === deck[now[1]]) {
       const done = [...matched, deck[i]];
@@ -40,6 +43,7 @@ export default function MemoryGame({ level, onComplete, levelControls }: GamePro
       setStatus("A pair! Well spotted.");
       if (done.length === pairs) later(() => onComplete(helped.current), 900);
     } else {
+      if (isSeenMismatch(seen.current, now[0], now[1])) report("mistake");
       setStatus("Not a pair this time. Take a good look before they turn back.");
       later(() => {
         setFlipped([]);
@@ -50,6 +54,7 @@ export default function MemoryGame({ level, onComplete, levelControls }: GamePro
 
   const help = () => {
     helped.current = true;
+    if (glow === null) report("hint");
     const open = deck.map((_, i) => i).filter((i) => !matched.includes(deck[i]) && !flipped.includes(i));
     if (!open.length) return;
     const wanted = flipped.length === 1 ? open.find((i) => deck[i] === deck[flipped[0]]) : open[0];
@@ -60,6 +65,7 @@ export default function MemoryGame({ level, onComplete, levelControls }: GamePro
     setGlow(null);
     setFlipped([]);
     setPeek(true);
+    deck.forEach((_, c) => seen.current.add(c));
     setStatus("Here they all are for a moment…");
     later(() => {
       setPeek(false);

@@ -16,3 +16,8 @@ export function buildDeck(level: number, pictureCount: number, rng: Rng = Math.r
   const pictures = shuffle(Array.from({ length: pictureCount }, (_, i) => i), rng).slice(0, pairs);
   return shuffle([...pictures, ...pictures], rng);
 }
+
+/** A mistake in Memory Match: two cards that do not match, when at least one of them had been turned over before. */
+export function isSeenMismatch(seen: ReadonlySet<number>, first: number, second: number): boolean {
+  return seen.has(first) || seen.has(second);
+}

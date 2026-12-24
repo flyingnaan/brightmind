@@ -14,7 +14,7 @@ const INTRO: Record<SpotKind, string> = {
   mirrored: "One picture faces the other way. Tap it.",
 };
 
-export default function SpotGame({ level, onComplete, levelControls }: GameProps) {
+export default function SpotGame({ level, onComplete, report, levelControls }: GameProps) {
   const rounds = useMemo(() => Array.from({ length: ROUNDS_PER_GAME }, () => makeSpotRound(level)), [level]);
   const [index, setIndex] = useState(0);
   const [found, setFound] = useState(false);
@@ -32,7 +32,9 @@ export default function SpotGame({ level, onComplete, levelControls }: GameProps
 
   const tap = (i: number) => {
     if (found) return;
+    report("move");
     if (i !== round.oddIndex) {
+      if (!missed.includes(i)) report("mistake");
       setMissed([...missed, i]);
       return setStatus("Not that one — keep looking, no rush.");
     }
@@ -89,7 +91,7 @@ export default function SpotGame({ level, onComplete, levelControls }: GameProps
         {hint && !found && <HintPanel text={`Try looking in the ${spotArea(round)}.`} onShowMe={() => { setReveal(true); setHint(false); setStatus("It's the glowing one. Tap it to carry on."); }} />}
         <StatusLine>{status}</StatusLine>
       </GameBoardCard>
-      <GameFooter onHelp={() => { if (!found) { helped.current = true; setHint(true); } }} levelControls={levelControls} />
+      <GameFooter onHelp={() => { if (!found) { if (!hint) report("hint"); helped.current = true; setHint(true); } }} levelControls={levelControls} />
     </>
   );
 }

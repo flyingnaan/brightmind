@@ -3,7 +3,7 @@ import { Check, Delete } from "lucide-react";
 import { makeRound, QUESTIONS_PER_ROUND } from "@/lib/maths";
 import { GameBoardCard, GameFooter, GameProps, HintPanel, StatusLine } from "./GameParts";
 
-export default function MathsGame({ level, onComplete, levelControls }: GameProps) {
+export default function MathsGame({ level, onComplete, report, levelControls }: GameProps) {
   const questions = useMemo(() => makeRound(level), [level]);
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
@@ -23,7 +23,9 @@ export default function MathsGame({ level, onComplete, levelControls }: GameProp
 
   const check = () => {
     if (solved || input === "") return;
+    report("move");
     if (Number(input) !== q.answer) {
+      report("mistake");
       setInput("");
       return setStatus(`Not quite — ${input} isn't it. Have another go, no rush.`);
     }
@@ -41,6 +43,7 @@ export default function MathsGame({ level, onComplete, levelControls }: GameProp
 
   const help = () => {
     if (solved) return;
+    if (!hint) report("hint");
     helped.current = true;
     setHint(true);
   };

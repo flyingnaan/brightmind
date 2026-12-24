@@ -6,7 +6,7 @@ import { GameBoardCard, GameFooter, GameProps, HintPanel, StatusLine } from "./G
 
 const CELL_PX: Record<number, number> = { 4: 84, 6: 66, 9: 52 };
 
-export default function SudokuGame({ level, onComplete, levelControls }: GameProps) {
+export default function SudokuGame({ level, onComplete, report, levelControls }: GameProps) {
   const puzzle = useMemo(() => generateSudoku(level), [level]);
   const { size, boxRows, boxCols, solution } = puzzle;
   const [cells, setCells] = useState(puzzle.puzzle);
@@ -31,6 +31,8 @@ export default function SudokuGame({ level, onComplete, levelControls }: GamePro
     next[selected] = n;
     setCells(next);
     if (hint === selected && n === solution[selected]) setHint(null);
+    if (n !== 0) report("move");
+    if (n !== 0 && n !== solution[selected]) report("mistake");
     if (n === 0) return setStatus("Cleared. Choose a number when you're ready.");
     if (n !== solution[selected]) return setStatus(`${n} doesn't quite fit there — it's already in that row, column or box. Try another.`);
     if (next.every((v, i) => v === solution[i])) return onComplete(helped.current);
@@ -43,6 +45,7 @@ export default function SudokuGame({ level, onComplete, levelControls }: GamePro
     helped.current = true;
     const i = nextStep(cells, puzzle);
     if (i === -1) return;
+    if (hint !== i) report("hint");
     setHint(i);
     setSelected(i);
     setStatus("The glowing square is a good one to try next.");
@@ -50,6 +53,7 @@ export default function SudokuGame({ level, onComplete, levelControls }: GamePro
 
   const showMe = () => {
     if (hint === null) return;
+    report("move");
     const next = [...cells];
     next[hint] = solution[hint];
     setCells(next);
