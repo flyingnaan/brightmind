@@ -16,8 +16,6 @@ export default function Index() {
   const progress = useProgress();
   const now = new Date();
   const pick = todaysPick(now);
-  const hour = now.getHours();
-  const greeting = hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
   const playedToday = progress.days.includes(dateKey(now));
   const streak = currentStreak(progress.days, dateKey(now));
   const week = weeklySummary(progress, dateKey(now));
@@ -45,8 +43,9 @@ export default function Index() {
               day.
             </h1>
             <p className="mt-6 text-xl leading-relaxed text-muted-foreground">
-              {greeting} Give your mind a little lift with a game, at your own pace.
+              Gentle games for seasoned minds.
             </p>
+            <p className="mt-2 text-muted-foreground">Large text. Clear buttons. No timers.</p>
             <Link to={`/play/${pick.id}`} className="btn-play mt-7">
               <Play className="h-6 w-6 fill-current" aria-hidden /> {playedToday ? "Play Again" : "Play Today"} <ArrowRight className="h-6 w-6" aria-hidden />
             </Link>
