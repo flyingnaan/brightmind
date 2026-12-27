@@ -13,3 +13,6 @@
 - [ ] How It Works: plain-words note on what is collected
 
 - [x] Report this session’s recorded credit usage (6.30 credits for today’s five completed requests; current request excluded)
+
+- [x] Spot It: "faces the other way" rounds use only pictures that look different when mirrored, with a test
+- [ ] My Progress: bring in the ideas from the progress-charts screenshot

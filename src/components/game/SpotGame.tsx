@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Apple, Bell, Bird, Cat, Dog, Fish, Heart, Key, Leaf, LucideIcon, Moon, Star, Sun, Umbrella } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { makeSpotRound, ROUNDS_PER_GAME, spotArea, SpotKind } from "@/lib/spot";
+import { makeSpotRound, ROUNDS_PER_GAME, spotArea, SpotKind, turnedPicture, TurnablePicture } from "@/lib/spot";
 import { GameBoardCard, GameFooter, GameProps, HintPanel, StatusLine } from "./GameParts";
 
 const PAIRS: [LucideIcon, LucideIcon][] = [[Moon, Sun], [Heart, Star], [Apple, Leaf], [Cat, Dog], [Bell, Key], [Fish, Bird]];
-const TURNABLE: LucideIcon[] = [Key, Fish, Bird, Leaf, Umbrella, Bell, Cat, Dog];
+const TURNABLE: Record<TurnablePicture, LucideIcon> = { Key, Fish, Bird, Leaf, Umbrella, Bell, Cat, Dog };
 const TWIST: Record<SpotKind, string> = { different: "", "upside-down": "rotate-180", sideways: "rotate-90", mirrored: "-scale-x-100" };
 const INTRO: Record<SpotKind, string> = {
   different: "One picture is different from the rest. Tap it.",
@@ -28,7 +28,7 @@ export default function SpotGame({ level, onComplete, report, levelControls }: G
 
   const round = rounds[index];
   const different = round.kind === "different";
-  const [Common, OddIcon] = different ? PAIRS[round.picture % PAIRS.length] : [TURNABLE[round.picture % TURNABLE.length], TURNABLE[round.picture % TURNABLE.length]];
+  const [Common, OddIcon] = different ? PAIRS[round.picture % PAIRS.length] : [TURNABLE[turnedPicture(round)], TURNABLE[turnedPicture(round)]];
 
   const tap = (i: number) => {
     if (found) return;
@@ -77,6 +77,7 @@ export default function SpotGame({ level, onComplete, report, levelControls }: G
                 onClick={() => tap(i)}
                 aria-label={`Picture ${i + 1}`}
                 data-odd={odd || undefined}
+                data-picture={different ? undefined : turnedPicture(round)}
                 className={cn(
                   "flex aspect-square items-center justify-center rounded-2xl border border-plum/20 bg-speed text-plum transition-colors hover:bg-card",
                   missed.includes(i) && "bg-muted opacity-50",
