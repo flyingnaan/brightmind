@@ -230,6 +230,23 @@ export function daysThisWeek(days: string[], today: string): number {
   return n;
 }
 
+/** Home's Monday-to-Sunday summary, using local calendar dates for completed rounds. */
+export function weeklySummary(p: Progress, today: string) {
+  const [y, m, d] = today.split("-").map(Number);
+  const monday = shiftKey(today, -((new Date(y, m - 1, d).getDay() + 6) % 7));
+  const played = new Set(p.days);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const key = shiftKey(monday, i);
+    return { key, played: played.has(key) };
+  });
+  const keys = new Set(days.map((day) => day.key));
+  return {
+    days,
+    daysPlayed: days.filter((day) => day.played).length,
+    gamesFinished: p.rounds.filter((round) => round.outcome === "completed" && keys.has(dateKey(new Date(round.endedAt)))).length,
+  };
+}
+
 export function daysThisMonth(days: string[], today: string): number {
   return new Set(days.filter((d) => d.slice(0, 7) === today.slice(0, 7))).size;
 }

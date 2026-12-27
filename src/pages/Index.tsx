@@ -1,10 +1,10 @@
-import { ArrowRight, Brain, Calculator, Coffee, Copy, Hash, Play, Sparkles, Sprout, Sun, SunMedium } from "lucide-react";
+import { ArrowRight, Brain, Calculator, Check, Coffee, Copy, Hash, Play, Sparkles, Sprout, Sun, SunMedium } from "lucide-react";
 import { Link } from "react-router-dom";
 import GameTile from "@/components/GameTile";
 import HabitCalendar from "@/components/HabitCalendar";
 import { useProgress } from "@/hooks/use-progress";
 import { GAMES, todaysPick } from "@/lib/games";
-import { currentStreak, dateKey } from "@/lib/progress";
+import { currentStreak, dateKey, weeklySummary } from "@/lib/progress";
 
 const PROMISES = [
   { icon: Sprout, title: "Start small, feel good", text: "Find a level that feels right for you." },
@@ -20,6 +20,7 @@ export default function Index() {
   const greeting = hour < 12 ? "Good morning!" : hour < 18 ? "Good afternoon!" : "Good evening!";
   const playedToday = progress.days.includes(dateKey(now));
   const streak = currentStreak(progress.days, dateKey(now));
+  const week = weeklySummary(progress, dateKey(now));
 
   return (
     <>
@@ -77,7 +78,28 @@ export default function Index() {
           </div>
         </section>
 
-        <HabitCalendar />
+        <div className="flex flex-col gap-6">
+          <section aria-labelledby="this-week-title" className="rounded-3xl border border-hero-line bg-reasoning p-6">
+            <h2 id="this-week-title" className="text-lg font-bold text-secondary">This week</h2>
+            <p className="mt-2 text-2xl font-bold leading-snug tracking-tight">
+              {week.daysPlayed === 0
+                ? "Your week starts whenever you're ready."
+                : `You made time for your mind on ${week.daysPlayed} days`}
+            </p>
+            <div className="mt-5 grid grid-cols-7 gap-1 text-center">
+              {week.days.map((day, i) => (
+                <div key={day.key} aria-label={`${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]}, ${day.key}, ${day.played ? "played" : "not played"}`}>
+                  <span className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full border-2 ${day.played ? "border-secondary bg-secondary text-secondary-foreground" : "border-hero-line bg-card"}`}>
+                    {day.played && <Check className="h-6 w-6" aria-hidden />}
+                  </span>
+                  <span className="mt-2 block text-sm">{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4">{week.gamesFinished} games finished</p>
+          </section>
+          <HabitCalendar />
+        </div>
       </div>
 
       <section className="mt-12">
