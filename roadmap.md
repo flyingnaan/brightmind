@@ -11,3 +11,5 @@
 - [ ] My Progress: level-over-time chart, week/month counts, encouragement line
 - [ ] Admin totals page for the owner only (server-checked)
 - [ ] How It Works: plain-words note on what is collected
+
+- [x] Report this session’s recorded credit usage (6.30 credits for today’s five completed requests; current request excluded)

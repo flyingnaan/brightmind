@@ -1,9 +1,8 @@
 import { ArrowRight, Brain, Calculator, Check, Coffee, Copy, Hash, Play, Sparkles, Sprout, Sun, SunMedium } from "lucide-react";
 import { Link } from "react-router-dom";
-import GameTile from "@/components/GameTile";
 import HabitCalendar from "@/components/HabitCalendar";
 import { useProgress } from "@/hooks/use-progress";
-import { GAMES, todaysPick } from "@/lib/games";
+import { todaysPick } from "@/lib/games";
 import { currentStreak, dateKey, weeklySummary } from "@/lib/progress";
 
 const PROMISES = [
@@ -47,7 +46,7 @@ export default function Index() {
             </p>
             <p className="mt-2 text-muted-foreground">Large text. Clear buttons. No timers.</p>
             <Link to="/games" className="btn-play mt-7">
-              <Play className="h-6 w-6 fill-current" aria-hidden /> {playedToday ? "Play Again" : "Play Today"} <ArrowRight className="h-6 w-6" aria-hidden />
+              <Play className="h-6 w-6 fill-current" aria-hidden /> {playedToday ? "Play" : "Play Today"} <ArrowRight className="h-6 w-6" aria-hidden />
             </Link>
             <p className="mt-5 text-muted-foreground">
               {playedToday ? `Today is counted${streak > 1 ? ` — ${streak} days in a row` : ""}. Lovely.` : "No rush. No pressure. Just a little progress."}
@@ -100,23 +99,6 @@ export default function Index() {
           <HabitCalendar />
         </div>
       </div>
-
-      <section className="mt-12">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-3xl">What would you like to play?</h2>
-            <p className="mt-2 text-lg text-muted-foreground">A small challenge. A feel-good finish.</p>
-          </div>
-          <Link to="/games" className="flex items-center gap-2 text-lg font-bold text-secondary hover:underline">
-            See all games <ArrowRight className="h-5 w-5" aria-hidden />
-          </Link>
-        </div>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {GAMES.map((g) => (
-            <GameTile key={g.id} game={g} />
-          ))}
-        </div>
-      </section>
 
       <section className="mt-10 grid gap-6 border-t border-border pt-8 md:grid-cols-3">
         {PROMISES.map(({ icon: Icon, title, text }) => (
