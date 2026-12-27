@@ -1,18 +1,25 @@
-import GameTile from "@/components/GameTile";
+import { Link } from "react-router-dom";
+import { useProgress } from "@/hooks/use-progress";
 import { GAMES } from "@/lib/games";
+import { cn } from "@/lib/utils";
 
 export default function Games() {
+  const { levels } = useProgress();
   return (
     <>
-      <p className="eyebrow text-secondary">A little something for every mind</p>
-      <h1 className="mt-4 text-4xl tracking-tighter sm:text-5xl">Choose your kind of challenge</h1>
-      <p className="mt-3 text-xl text-muted-foreground">Pick what you enjoy. We’ll meet you at your level.</p>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2">
-        {GAMES.map((g) => (
-          <GameTile key={g.id} game={g} detailed />
-        ))}
+      <h1 className="text-3xl tracking-tighter sm:text-4xl">Choose your game</h1>
+      <div className="mt-4 grid h-[clamp(16rem,calc(100svh-19rem),32rem)] grid-cols-2 grid-rows-2 gap-3 sm:gap-5 md:h-[clamp(16rem,calc(100svh-25rem),32rem)]">
+        {GAMES.map((game) => {
+          const Icon = game.icon;
+          return (
+            <Link key={game.id} to={`/play/${game.id}`} className={cn("flex min-h-0 flex-col items-center justify-center gap-2 rounded-3xl border p-3 text-center transition-colors hover:brightness-95 sm:gap-3", game.tint)}>
+              <Icon className={cn("h-9 w-9 shrink-0 sm:h-12 sm:w-12", game.ink)} aria-hidden />
+              <span className="text-xl font-bold leading-tight sm:text-2xl">{game.name}</span>
+              <span className="text-sm font-bold text-muted-foreground sm:text-lg">Level {levels[game.id]}</span>
+            </Link>
+          );
+        })}
       </div>
-      <p className="mt-8 rounded-2xl bg-muted px-6 py-5 text-center text-lg">You don’t need to be good at a game to enjoy it. Just give it a go.</p>
     </>
   );
 }

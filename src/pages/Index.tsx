@@ -46,7 +46,7 @@ export default function Index() {
               Gentle games for seasoned minds.
             </p>
             <p className="mt-2 text-muted-foreground">Large text. Clear buttons. No timers.</p>
-            <Link to={`/play/${pick.id}`} className="btn-play mt-7">
+            <Link to="/games" className="btn-play mt-7">
               <Play className="h-6 w-6 fill-current" aria-hidden /> {playedToday ? "Play Again" : "Play Today"} <ArrowRight className="h-6 w-6" aria-hidden />
             </Link>
             <p className="mt-5 text-muted-foreground">

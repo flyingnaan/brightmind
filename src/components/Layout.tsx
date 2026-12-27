@@ -12,6 +12,7 @@ const NAV = [
 
 export default function Layout() {
   const { pathname } = useLocation();
+  const choosingGame = pathname === "/games";
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
@@ -48,11 +49,11 @@ export default function Layout() {
         </div>
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 md:py-12">
+      <main id="main" className={cn("mx-auto w-full max-w-6xl flex-1 px-5", choosingGame ? "py-4 pb-24 md:pb-4" : "py-8 md:py-12")}>
         <Outlet />
       </main>
 
-      <footer className="mx-auto mb-24 flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-6 text-muted-foreground md:mb-0">
+      <footer className={cn("mx-auto mb-24 w-full max-w-6xl flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-6 text-muted-foreground md:mb-0", choosingGame ? "hidden md:flex" : "flex")}>
         <span className="flex items-center gap-2">
           <Heart className="h-5 w-5" aria-hidden /> A little play. A brighter day.
         </span>
