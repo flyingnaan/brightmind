@@ -1,9 +1,10 @@
 import { ArrowRight, CalendarCheck, Flame, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import HabitCalendar from "@/components/HabitCalendar";
+import LevelChart from "@/components/LevelChart";
 import { useProgress } from "@/hooks/use-progress";
 import { GAMES } from "@/lib/games";
-import { currentStreak, dateKey, longestStreak } from "@/lib/progress";
+import { currentStreak, dateKey, levelTimeline, longestStreak } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 export default function Progress() {
@@ -71,6 +72,15 @@ export default function Progress() {
               );
             })}
           </div>
+          <section aria-labelledby="levels-over-time" className="mt-8">
+            <h2 id="levels-over-time" className="text-3xl">Your levels over time</h2>
+            <p className="mt-1 text-lg text-muted-foreground">The level of each of your recent rounds, oldest on the left.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {GAMES.map((g) => (
+                <LevelChart key={g.id} game={g} points={levelTimeline(p.rounds, g.id)} />
+              ))}
+            </div>
+          </section>
           <p className="mt-5 text-muted-foreground">Your progress stays in this browser, on this device.</p>
         </div>
         <HabitCalendar />

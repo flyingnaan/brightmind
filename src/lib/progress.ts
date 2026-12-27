@@ -258,6 +258,15 @@ export function levelHistory(rounds: RoundRecord[], game: GameId, max = 20): { r
   return mine.slice(from).map((r, i) => ({ round: from + i + 1, level: r.level }));
 }
 
+/** The level of each of a game's most recent rounds with when it ended, oldest first, for the "levels over time" charts. */
+export function levelTimeline(rounds: RoundRecord[], game: GameId, max = 20): { endedAt: string; level: number }[] {
+  return rounds
+    .filter((r) => r.game === game)
+    .sort((a, b) => a.endedAt.localeCompare(b.endedAt))
+    .slice(-max)
+    .map((r) => ({ endedAt: r.endedAt, level: r.level }));
+}
+
 const KEY = "brightmind-progress-v1";
 let state: Progress | null = null;
 const listeners = new Set<() => void>();

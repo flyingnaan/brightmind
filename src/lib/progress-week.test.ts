@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateKey, emptyProgress, RoundRecord, weeklySummary } from "./progress";
+import { dateKey, emptyProgress, levelTimeline, RoundRecord, weeklySummary } from "./progress";
 
 const round = (endedAt: string, outcome: RoundRecord["outcome"] = "completed"): RoundRecord => ({
   id: endedAt, game: "sudoku", level: 1, startedAt: endedAt, endedAt,
@@ -36,5 +36,18 @@ describe("Home weekly summary", () => {
     expect(week.gamesFinished).toBe(0);
     expect(week.days).toHaveLength(7);
     expect(week.days.every((day) => !day.played)).toBe(true);
+  });
+});
+describe("levels over time", () => {
+  it("lists one game's rounds oldest first, keeping only the most recent", () => {
+    const rounds = [
+      { ...round("2026-12-03T10:00:00.000Z"), level: 2 },
+      { ...round("2026-12-01T10:00:00.000Z"), level: 1 },
+      { ...round("2026-12-02T10:00:00.000Z"), game: "spot" as const, level: 4 },
+      { ...round("2026-12-04T10:00:00.000Z", "quit"), level: 3 },
+    ];
+    expect(levelTimeline(rounds, "sudoku").map((r) => r.level)).toEqual([1, 2, 3]);
+    expect(levelTimeline(rounds, "sudoku", 2).map((r) => r.level)).toEqual([2, 3]);
+    expect(levelTimeline(rounds, "memory")).toEqual([]);
   });
 });

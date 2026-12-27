@@ -8,11 +8,11 @@
 - [x] Level rules: two clean rounds in a row move up, two hard rounds move down, player's own choice always wins
 - [x] Round records saved on the device (game, level, mistakes, hints, finished or left)
 - [ ] Account page: optional email-link sign-in, sign out, "Delete my data" (saving code exists but is not switched on; delete function not yet deployed)
-- [ ] My Progress: level-over-time chart, week/month counts, encouragement line
+- [ ] My Progress: week/month counts, encouragement line (level-over-time charts done)
 - [ ] Admin totals page for the owner only (server-checked)
 - [ ] How It Works: plain-words note on what is collected
 
 - [x] Report this session’s recorded credit usage (6.30 credits for today’s five completed requests; current request excluded)
 
 - [x] Spot It: "faces the other way" rounds use only pictures that look different when mirrored, with a test
-- [ ] My Progress: bring in the ideas from the progress-charts screenshot
+- [x] My Progress: "Your levels over time" charts, one per game, from saved rounds
