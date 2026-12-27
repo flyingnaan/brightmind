@@ -85,6 +85,11 @@ export default function PlayGame() {
     setDone(null);
     setRound((r) => r + 1);
   };
+  const playHarder = () => {
+    if (!done || done.level >= MAX_LEVEL) return;
+    progressStore.update((p) => setLevel(p, game.id, done.level + 1));
+    restart();
+  };
   // The player's own choice decides the level, so the round they were in does not feed the level rules.
   const change = (by: number) => {
     endRound(track.current, "quit", false);
@@ -159,6 +164,11 @@ export default function PlayGame() {
               <button type="button" className="btn-play" onClick={restart}>
                 <RotateCcw className="h-6 w-6" aria-hidden /> Play again
               </button>
+              {done.level < MAX_LEVEL && (
+                <button type="button" className="btn-play" onClick={playHarder}>
+                  <Plus className="h-6 w-6" aria-hidden /> Play harder
+                </button>
+              )}
               <Link to="/games" className="btn-soft min-h-[3.75rem]">
                 Choose another game
               </Link>
