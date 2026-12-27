@@ -75,6 +75,7 @@ export default function MemoryGame({ level, onComplete, report, levelControls }:
 
   return (
     <>
+      <GameFooter onHelp={help} levelControls={levelControls} />
       <GameBoardCard>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg text-muted-foreground">Turn over two cards to find a matching pair.</p>
@@ -118,7 +119,6 @@ export default function MemoryGame({ level, onComplete, report, levelControls }:
         )}
         <StatusLine>{status}</StatusLine>
       </GameBoardCard>
-      <GameFooter onHelp={help} levelControls={levelControls} />
     </>
   );
 }

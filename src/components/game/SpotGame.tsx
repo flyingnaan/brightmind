@@ -53,6 +53,7 @@ export default function SpotGame({ level, onComplete, report, levelControls }: G
 
   return (
     <>
+      <GameFooter onHelp={() => { if (!found) { if (!hint) report("hint"); helped.current = true; setHint(true); } }} levelControls={levelControls} />
       <GameBoardCard>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg text-muted-foreground">{INTRO[round.kind]}</p>
@@ -91,7 +92,6 @@ export default function SpotGame({ level, onComplete, report, levelControls }: G
         {hint && !found && <HintPanel text={`Try looking in the ${spotArea(round)}.`} onShowMe={() => { setReveal(true); setHint(false); setStatus("It's the glowing one. Tap it to carry on."); }} />}
         <StatusLine>{status}</StatusLine>
       </GameBoardCard>
-      <GameFooter onHelp={() => { if (!found) { if (!hint) report("hint"); helped.current = true; setHint(true); } }} levelControls={levelControls} />
     </>
   );
 }

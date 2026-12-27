@@ -89,6 +89,7 @@ export default function SudokuGame({ level, onComplete, report, levelControls }:
 
   return (
     <>
+      <GameFooter onHelp={help} levelControls={levelControls} />
       <GameBoardCard>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg text-muted-foreground">
@@ -167,7 +168,6 @@ export default function SudokuGame({ level, onComplete, report, levelControls }:
         )}
         <StatusLine>{status}</StatusLine>
       </GameBoardCard>
-      <GameFooter onHelp={help} levelControls={levelControls} />
     </>
   );
 }

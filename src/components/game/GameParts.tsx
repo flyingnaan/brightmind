@@ -37,7 +37,7 @@ export function HintPanel({ text, onShowMe }: { text: string; onShowMe?: () => v
 
 export function GameFooter({ onHelp, levelControls }: { onHelp: () => void; levelControls: ReactNode }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <button type="button" className="btn-soft" onClick={onHelp}>
         <Lightbulb className="h-5 w-5" aria-hidden /> Help Me
       </button>

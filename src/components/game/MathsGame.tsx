@@ -56,6 +56,7 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
 
   return (
     <>
+      <GameFooter onHelp={help} levelControls={levelControls} />
       <GameBoardCard>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-lg text-muted-foreground">
@@ -101,7 +102,6 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
         {hint && <HintPanel text={q.hint} onShowMe={showMe} />}
         <StatusLine>{status}</StatusLine>
       </GameBoardCard>
-      <GameFooter onHelp={help} levelControls={levelControls} />
     </>
   );
 }
