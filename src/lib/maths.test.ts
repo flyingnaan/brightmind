@@ -1,71 +1,64 @@
 import { describe, expect, it } from "vitest";
-import { makeQuestion, makeRound } from "./maths";
+import { makeQuestion, makeRound, questionText } from "./maths";
 
-// Repeatable sampling covers both operations and their range endpoints.
 const seeded = () => {
   let seed = 731;
   return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 };
 
 describe("Quick Maths difficulty", () => {
-  it("level 1 uses two numbers from 6 to 20 with no negative answers", () => {
+  it.each([[1, 6, 20], [2, 11, 40], [3, 25, 99]])("level %i uses both numbers from %i to %i", (level, min, max) => {
     const rng = seeded();
-    const questions = Array.from({ length: 1000 }, () => makeQuestion(1, rng));
-    expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−"]));
+    const questions = Array.from({ length: 2000 }, () => makeQuestion(level, rng));
+    expect(new Set(questions.map(q => q.op))).toEqual(new Set(["+", "−"]));
     for (const q of questions) {
-      for (const operand of [q.a, q.b]) {
-        expect(operand).toBeGreaterThanOrEqual(6);
-        expect(operand).toBeLessThanOrEqual(20);
+      for (const n of [q.a, q.b]) {
+        expect(n).toBeGreaterThanOrEqual(min);
+        expect(n).toBeLessThanOrEqual(max);
       }
-      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.c).toBeUndefined();
       expect(q.answer).toBe(q.op === "+" ? q.a + q.b : q.a - q.b);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
     }
-    expect(questions.some((q) => q.a === 20 && q.b === 20 && q.op === "+")).toBe(true);
+    const operands = questions.flatMap(q => [q.a, q.b]);
+    expect(Math.min(...operands)).toBe(min);
+    expect(Math.max(...operands)).toBe(max);
   });
 
-  it.each([[2, 50]])("level %i uses addition and subtraction with answers up to %i", (level, max) => {
+  it("level 4 uses three numbers from 5 to 30, with both signs and no negative answer", () => {
     const rng = seeded();
-    const questions = Array.from({ length: 1000 }, () => makeQuestion(level, rng));
-    expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−"]));
-    questions.forEach((q) => {
-      expect(q.answer).toBeGreaterThanOrEqual(0);
-      expect(q.answer).toBeLessThanOrEqual(max);
-    });
-    expect(Math.max(...questions.map((q) => q.answer))).toBe(max);
-  });
-
-  it("level 3 uses two-digit addition and subtraction with answers up to 100", () => {
-    const rng = seeded();
-    const questions = Array.from({ length: 1000 }, () => makeQuestion(3, rng));
-    expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−"]));
-    questions.forEach((q) => {
-      expect(q.a).toBeGreaterThanOrEqual(10);
-      expect(q.a).toBeLessThanOrEqual(99);
-      expect(q.b).toBeGreaterThanOrEqual(10);
-      expect(q.b).toBeLessThanOrEqual(99);
-      expect(q.answer).toBeGreaterThanOrEqual(0);
-      expect(q.answer).toBeLessThanOrEqual(100);
-    });
-  });
-
-  it.each([4, 5, 6])("level %i mixes addition, subtraction and times tables up to 10 x 10", (level) => {
-    const rng = seeded();
-    const questions = Array.from({ length: 1000 }, () => makeQuestion(level, rng));
-    expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−", "×"]));
-    questions.forEach((q) => {
-      expect(q.answer).toBeGreaterThanOrEqual(0);
-      expect(q.answer).toBeLessThanOrEqual(100);
-      if (q.op === "×") {
-        expect(q.a).toBeGreaterThanOrEqual(1);
-        expect(q.a).toBeLessThanOrEqual(10);
-        expect(q.b).toBeGreaterThanOrEqual(1);
-        expect(q.b).toBeLessThanOrEqual(10);
+    const questions = Array.from({ length: 2000 }, () => makeQuestion(4, rng));
+    expect(new Set(questions.map(q => q.op))).toEqual(new Set(["+", "−"]));
+    for (const q of questions) {
+      for (const n of [q.a, q.b, q.c!]) {
+        expect(n).toBeGreaterThanOrEqual(5);
+        expect(n).toBeLessThanOrEqual(30);
       }
-    });
-    expect(questions.some((q) => q.a === 10 && q.b === 10 && q.op === "×")).toBe(true);
+      expect(q.op2).toBe(q.op === "+" ? "−" : "+");
+      const subtotal = q.op === "+" ? q.a + q.b : q.a - q.b;
+      expect(q.answer).toBe(q.op2 === "+" ? subtotal + q.c! : subtotal - q.c!);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.hint).toContain(String(q.c));
+      expect(questionText(q)).toBe(`${q.a} ${q.op} ${q.b} ${q.op2} ${q.c}`);
+    }
   });
 
-  it.each([1, 2, 3, 4, 5])("keeps five questions at level %i", (level) => {
+  it("level 5 uses only times tables from 3 to 12", () => {
+    const rng = seeded();
+    const questions = Array.from({ length: 2000 }, () => makeQuestion(5, rng));
+    for (const q of questions) {
+      expect(q.op).toBe("×");
+      for (const n of [q.a, q.b]) {
+        expect(n).toBeGreaterThanOrEqual(3);
+        expect(n).toBeLessThanOrEqual(12);
+      }
+      expect(q.c).toBeUndefined();
+      expect(q.answer).toBe(q.a * q.b);
+    }
+    expect(questions.some(q => q.a === 12 && q.b === 12 && q.answer === 144)).toBe(true);
+  });
+
+  it.each([1, 2, 3, 4, 5])("keeps five questions at level %i", level => {
     expect(makeRound(level, seeded())).toHaveLength(5);
   });
 });

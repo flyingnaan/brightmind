@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Delete } from "lucide-react";
-import { makeRound, QUESTIONS_PER_ROUND } from "@/lib/maths";
+import { makeRound, questionText, QUESTIONS_PER_ROUND } from "@/lib/maths";
 import { GameBoardCard, GameFooter, GameProps, HintPanel, StatusLine } from "./GameParts";
 
 export default function MathsGame({ level, onComplete, report, levelControls }: GameProps) {
@@ -31,7 +31,7 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
     }
     setSolved(true);
     setHint(false);
-    setStatus(`That's right! ${q.a} ${q.op} ${q.b} = ${q.answer}`);
+    setStatus(`That's right! ${questionText(q)} = ${q.answer}`);
     timer.current = window.setTimeout(() => {
       if (index + 1 === QUESTIONS_PER_ROUND) return onComplete(helped.current);
       setIndex(index + 1);
@@ -92,8 +92,8 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
           ))}
         </div>
 
-        <p className="mt-8 text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label={`${q.a} ${q.op} ${q.b} equals ${input || "blank"}`}>
-          {q.a} {q.op} {q.b} ={" "}
+        <p className="mt-8 text-center text-5xl font-bold tracking-tight sm:text-6xl" aria-label={`${questionText(q)} equals ${input || "blank"}`}>
+          {questionText(q)} ={" "}
           <span className={`inline-block min-w-[1.6em] rounded-2xl border-2 px-3 ${solved ? "border-leaf bg-memory text-leaf" : "border-hero-line bg-reasoning text-secondary"}`}>
             {input || "?"}
           </span>

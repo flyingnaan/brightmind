@@ -35,7 +35,7 @@ describe("quick maths", () => {
     for (let i = 0; i < 200; i++) {
       const q = makeQuestion(level);
       const real = q.op === "+" ? q.a + q.b : q.op === "−" ? q.a - q.b : q.op === "×" ? q.a * q.b : q.a / q.b;
-      expect(q.answer).toBe(real);
+      expect(q.answer).toBe(q.c === undefined ? real : q.op2 === "+" ? real + q.c : real - q.c);
       expect(Number.isInteger(q.answer)).toBe(true);
       expect(q.answer).toBeGreaterThanOrEqual(0);
     }
