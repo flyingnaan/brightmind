@@ -18,3 +18,4 @@
 - [x] Spot It: "faces the other way" rounds use only pictures that look different when mirrored, with a test
 - [x] My Progress: "Your levels over time" charts, one per game, from saved rounds
 - [x] "My coach" card on the finish screen: AI suggestion on request, checked in code, with a rule-based fallback
+- [x] Hidden /coach-test page: eight fixed cases, shared safety checks, fallback and prompt-version reporting

@@ -10,6 +10,7 @@ import Games from "./pages/Games";
 import HowItWorks from "./pages/HowItWorks";
 import Progress from "./pages/Progress";
 import PlayGame from "./pages/PlayGame";
+import CoachTest from "./pages/CoachTest";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/progress" element={<Progress />} />
             <Route path="/play/:gameId" element={<PlayGame />} />
+            <Route path="/coach-test" element={<CoachTest />} />
           </Route>
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
