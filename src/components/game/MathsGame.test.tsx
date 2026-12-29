@@ -1,0 +1,20 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+vi.mock("@/lib/maths", () => ({ QUESTIONS_PER_ROUND: 5, makeRound: () => Array.from({ length: 5 }, () => ({ a: 6, b: 8, op: "+", answer: 14, hint: "Count on." })) }));
+import MathsGame from "./MathsGame";
+afterEach(cleanup);
+it("accepts digits, deletes the last digit with Backspace and checks with Enter", () => {
+  const report = vi.fn();
+  render(<MathsGame level={1} report={report} onComplete={vi.fn()} levelControls={null} />);
+  fireEvent.keyDown(window, { key: "1" });
+  fireEvent.keyDown(window, { key: "9" });
+  fireEvent.keyDown(window, { key: "Backspace" });
+  expect(screen.getByLabelText("6 + 8 equals 1")).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "4" });
+  fireEvent.keyDown(window, { key: "Enter" });
+  expect(screen.getByRole("status")).toHaveTextContent("That's right!");
+  expect(report).toHaveBeenCalledWith("move");
+  expect(report).not.toHaveBeenCalledWith("mistake");
+  fireEvent.keyDown(window, { key: "Backspace" });
+  expect(screen.getByLabelText("6 + 8 equals 14")).toBeInTheDocument();
+});

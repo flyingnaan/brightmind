@@ -41,8 +41,8 @@ describe("quick maths", () => {
     }
   });
 
-  it("level 1 stays within 20", () => {
-    for (let i = 0; i < 200; i++) expect(makeQuestion(1).answer).toBeLessThanOrEqual(20);
+  it("level 1 answers stay within 40", () => {
+    for (let i = 0; i < 200; i++) expect(makeQuestion(1).answer).toBeLessThanOrEqual(40);
   });
 });
 

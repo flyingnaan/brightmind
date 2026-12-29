@@ -37,3 +37,11 @@ it("does not claim deletion or clear visible progress when browser storage refus
   expect(localStorage.getItem("brightmind-progress-v1")).not.toBeNull();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
+
+it("shows a recorded Memory round even when no games were finished", () => {
+  progressStore.update((p) => ({ ...p, rounds: [{ id: "memory-quit", game: "memory", level: 1, startedAt: "2026-12-29T01:00:00Z", endedAt: "2026-12-29T01:01:00Z", outcome: "quit", durationSeconds: 60, hints: 0, mistakes: 1 }] }));
+  open();
+  const memory = screen.getByRole("link", { name: /Memory Match/ });
+  expect(memory).toHaveTextContent("1 round recorded");
+  expect(memory).not.toHaveTextContent("Ready to begin");
+});

@@ -8,7 +8,22 @@ const seeded = () => {
 };
 
 describe("Quick Maths difficulty", () => {
-  it.each([[1, 20], [2, 50]])("level %i uses addition and subtraction with answers up to %i", (level, max) => {
+  it("level 1 uses two numbers from 6 to 20 with no negative answers", () => {
+    const rng = seeded();
+    const questions = Array.from({ length: 1000 }, () => makeQuestion(1, rng));
+    expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−"]));
+    for (const q of questions) {
+      for (const operand of [q.a, q.b]) {
+        expect(operand).toBeGreaterThanOrEqual(6);
+        expect(operand).toBeLessThanOrEqual(20);
+      }
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBe(q.op === "+" ? q.a + q.b : q.a - q.b);
+    }
+    expect(questions.some((q) => q.a === 20 && q.b === 20 && q.op === "+")).toBe(true);
+  });
+
+  it.each([[2, 50]])("level %i uses addition and subtraction with answers up to %i", (level, max) => {
     const rng = seeded();
     const questions = Array.from({ length: 1000 }, () => makeQuestion(level, rng));
     expect(new Set(questions.map((q) => q.op))).toEqual(new Set(["+", "−"]));

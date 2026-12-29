@@ -18,7 +18,7 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
 
   const press = (d: string) => {
     if (solved || input.length >= 3) return;
-    setInput(input === "0" ? d : input + d);
+    setInput((value) => value.length >= 3 ? value : value === "0" ? d : value + d);
   };
 
   const check = () => {
@@ -53,6 +53,28 @@ export default function MathsGame({ level, onComplete, report, levelControls }: 
     setHint(false);
     setStatus(`The answer is ${q.answer}. Tap “Check answer” to carry on.`);
   };
+
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (/^[0-9]$/.test(event.key)) {
+        event.preventDefault();
+        press(event.key);
+      } else if (event.key === "Backspace") {
+        event.preventDefault();
+        if (!solved) setInput((value) => value.slice(0, -1));
+      } else if (event.key === "Enter") {
+        // Leave Enter on help, navigation and level buttons to their own action.
+        const button = target?.closest("button");
+        if (button && !button.closest('[aria-label="Answer keypad"]') && !button.textContent?.includes("Check answer")) return;
+        event.preventDefault();
+        check();
+      }
+    };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  });
 
   return (
     <>

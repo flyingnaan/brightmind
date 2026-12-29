@@ -44,15 +44,13 @@ export default function MemoryGame({ level, onComplete, report, levelControls }:
       if (done.length === pairs) later(() => onComplete(helped.current), 900);
     } else {
       if (isSeenMismatch(seen.current, now[0], now[1])) report("mistake");
-      setStatus("Not a pair this time. Take a good look before they turn back.");
-      later(() => {
-        setFlipped([]);
-        setStatus("Have another go.");
-      }, 1600);
+      setGlow(null);
+      setStatus("Not a pair this time. Take a good look, then tap “Try again”.");
     }
   };
 
   const help = () => {
+    if (flipped.length === 2) return;
     helped.current = true;
     if (glow === null) report("hint");
     const open = deck.map((_, i) => i).filter((i) => !matched.includes(deck[i]) && !flipped.includes(i));
@@ -111,6 +109,11 @@ export default function MemoryGame({ level, onComplete, report, levelControls }:
             );
           })}
         </div>
+        {flipped.length === 2 && (
+          <div className="mt-5 flex justify-center">
+            <button type="button" className="btn-blue" onClick={() => { setFlipped([]); setStatus("Have another go."); }}>Try again</button>
+          </div>
+        )}
         {glow !== null && (
           <HintPanel
             text={flipped.length === 1 ? "The glowing card is the partner you're looking for." : "Try the glowing card first, then look for its partner."}

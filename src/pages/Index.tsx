@@ -82,7 +82,7 @@ export default function Index() {
             <p className="mt-2 text-2xl font-bold leading-snug tracking-tight">
               {week.daysPlayed === 0
                 ? "Your week starts whenever you're ready."
-                : `You made time for your mind on ${week.daysPlayed} days`}
+                : `You made time for your mind on ${week.daysPlayed} ${week.daysPlayed === 1 ? "day" : "days"}`}
             </p>
             <div className="mt-5 grid grid-cols-7 gap-1 text-center">
               {week.days.map((day, i) => (
@@ -94,7 +94,7 @@ export default function Index() {
                 </div>
               ))}
             </div>
-            <p className="mt-4">{week.gamesFinished} games finished</p>
+            <p className="mt-4">{week.gamesFinished} {week.gamesFinished === 1 ? "game" : "games"} finished</p>
           </section>
           <HabitCalendar />
         </div>

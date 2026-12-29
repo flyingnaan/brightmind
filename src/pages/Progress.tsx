@@ -61,6 +61,7 @@ export default function Progress() {
             {GAMES.map((g) => {
               const Icon = g.icon;
               const n = p.finished[g.id];
+              const recorded = g.id === "memory" ? p.rounds.filter((r) => r.game === "memory").length : 0;
               return (
                 <Link key={g.id} to={`/play/${g.id}`} className={cn("block rounded-3xl border p-6 transition-transform hover:-translate-y-1", g.tint)}>
                   <div className="flex items-center gap-4">
@@ -74,7 +75,7 @@ export default function Progress() {
                   </div>
                   <strong className="mt-4 block text-2xl">Level {p.levels[g.id]}</strong>
                   <p className="text-muted-foreground">
-                    {n === 0 ? "Ready to begin" : `${n} ${n === 1 ? "game" : "games"} finished · best level ${p.best[g.id]}`}
+                    {n === 0 ? recorded > 0 ? `${recorded} ${recorded === 1 ? "round" : "rounds"} recorded` : "Ready to begin" : `${n} ${n === 1 ? "game" : "games"} finished · best level ${p.best[g.id]}`}
                   </p>
                 </Link>
               );

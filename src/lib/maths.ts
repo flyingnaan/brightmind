@@ -34,7 +34,11 @@ function addSub(rng: Rng, max: number): Question {
 }
 
 export function makeQuestion(level: number, rng: Rng = Math.random): Question {
-  if (level <= 1) return addSub(rng, 20);
+  if (level <= 1) {
+    const a = randInt(rng, 6, 20);
+    const b = randInt(rng, 6, 20);
+    return rng() < 0.5 ? build(a, b, "+") : build(Math.max(a, b), Math.min(a, b), "−");
+  }
   if (level === 2) return addSub(rng, 50);
   if (level >= 4 && rng() < 0.5) return build(randInt(rng, 1, 10), randInt(rng, 1, 10), "×");
   // Both operands are two-digit numbers, with sums no greater than 100.

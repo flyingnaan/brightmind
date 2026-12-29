@@ -1,0 +1,20 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+vi.mock("@/lib/memory", async (original) => ({ ...await original<typeof import("@/lib/memory")>(), buildDeck: () => [0, 1, 0, 1, 2, 2, 3, 3, 4, 4, 5, 5] }));
+import MemoryGame from "./MemoryGame";
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+it("keeps mismatched cards open without a timer until Try again is tapped", () => {
+  vi.useFakeTimers();
+  render(<MemoryGame level={1} report={vi.fn()} onComplete={vi.fn()} levelControls={null} />);
+  fireEvent.click(screen.getByRole("button", { name: "Card 1, face down" }));
+  fireEvent.click(screen.getByRole("button", { name: "Card 2, face down" }));
+  act(() => vi.advanceTimersByTime(10000));
+  expect(screen.getByRole("button", { name: "Card 1, Apple" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Card 2, Bird" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Help Me" }));
+  fireEvent.click(screen.getByRole("button", { name: "Card 3, face down" }));
+  expect(screen.getByRole("button", { name: "Card 3, face down" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByRole("button", { name: "Card 1, face down" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Card 2, face down" })).toBeInTheDocument();
+});

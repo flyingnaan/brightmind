@@ -19,3 +19,4 @@
 - [x] My Progress: "Your levels over time" charts, one per game, from saved rounds
 - [x] "My coach" card on the finish screen: AI suggestion on request, checked in code, with a rule-based fallback
 - [x] Hidden /coach-test page: eight fixed cases, shared safety checks, fallback and prompt-version reporting
+- [x] Singular weekly counts; Memory Try again and recorded-round label; Quick Maths keyboard and Level 1 operands 6–20
