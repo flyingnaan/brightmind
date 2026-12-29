@@ -4,10 +4,11 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 
 /** The one place the coach's prompt version is named. Add a new entry to PROMPTS and change this to switch. */
-const COACH_PROMPT_VERSION = "v1";
+const COACH_PROMPT_VERSION = "v2";
 
 const PROMPTS: Record<string, string> = {
   v1: "You are a warm, plain-spoken coach for older adults playing gentle brain games. In at most 2 short sentences, praise one specific thing from the data, then suggest one next game and level. Never mention health, memory loss, dementia or improvement in ability. Never invent facts.",
+  v2: "You are a warm, plain-spoken coach for older adults playing gentle brain games. In at most 2 short sentences, praise one specific thing from the data, then suggest exactly the game and level given. Never mention health, memory loss, dementia or ability. Never invent facts.",
 };
 
 const GAMES = ["sudoku", "memory", "maths", "spot"] as const;
@@ -30,11 +31,14 @@ const Body = z
       )
       .max(5),
     daysThisWeek: z.number().int().min(0).max(7),
+    // Chosen by the app's level rules; the model only puts it into words.
+    next: z.object({ game: z.enum(GAMES), level: z.number().int().min(1).max(MAX_LEVEL) }).strict(),
   })
   .strict();
 
 const FORMAT =
-  `Reply with JSON only: {"message": string, "game": one of ${GAMES.join(", ")}, "level": whole number from 1 to ${MAX_LEVEL} and within 1 of the current level, "reason": one short sentence saying why you suggest it}. ` +
+  'Reply with JSON only: {"message": string, "reason": one short sentence saying why this game and level suit the player}. ' +
+  'The game and level to suggest are in "next". Name that game and "Level" with its number, and name no other game and no other level number. ' +
   "Game names for people: sudoku = Sudoku, memory = Memory Match, maths = Quick Maths, spot = Spot It.";
 
 Deno.serve(async (req) => {
@@ -62,11 +66,9 @@ Deno.serve(async (req) => {
           schema: {
             type: "object",
             additionalProperties: false,
-            required: ["message", "game", "level", "reason"],
+            required: ["message", "reason"],
             properties: {
               message: { type: "string" },
-              game: { type: "string", enum: [...GAMES] },
-              level: { type: "integer" },
               reason: { type: "string" },
             },
           },
@@ -75,7 +77,7 @@ Deno.serve(async (req) => {
     });
     let text = "";
     for await (const event of stream) text += event.choices?.[0]?.delta?.content ?? "";
-    // The app checks the suggestion before showing it; here we only make sure it is JSON.
+    // The app checks the words before showing them; here we only make sure it is JSON.
     const suggestion = JSON.parse(text);
     return json({ promptVersion: COACH_PROMPT_VERSION, suggestion });
   } catch (err) {
