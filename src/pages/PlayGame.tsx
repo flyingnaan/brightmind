@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Minus, PartyPopper, Plus, RotateCcw } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import CoachCard from "@/components/CoachCard";
 import MathsGame from "@/components/game/MathsGame";
 import MemoryGame from "@/components/game/MemoryGame";
 import SpotGame from "@/components/game/SpotGame";
 import SudokuGame from "@/components/game/SudokuGame";
 import { GameProps } from "@/components/game/GameParts";
 import { useProgress } from "@/hooks/use-progress";
+import { CoachSuggestion } from "@/lib/coach";
 import { getGame } from "@/lib/games";
 import { clearNotice, GameId, MAX_LEVEL, progressStore, recordRound, setLevel } from "@/lib/progress";
 import { cn } from "@/lib/utils";
@@ -58,6 +60,7 @@ export default function PlayGame() {
   const { gameId } = useParams();
   const game = getGame(gameId);
   const progress = useProgress();
+  const navigate = useNavigate();
   const [round, setRound] = useState(0);
   const [done, setDone] = useState<{ level: number; change: LevelChange } | null>(null);
   const track = useRef<Track | null>(null);
@@ -89,6 +92,12 @@ export default function PlayGame() {
     if (!done || done.level >= MAX_LEVEL) return;
     progressStore.update((p) => setLevel(p, game.id, done.level + 1));
     restart();
+  };
+  // The coach's idea is the player's choice too: it sets that game's level and starts it.
+  const tryCoach = (s: CoachSuggestion) => {
+    if (progressStore.get().levels[s.game] !== s.level) progressStore.update((p) => setLevel(p, s.game, s.level));
+    if (s.game === game.id) restart();
+    else navigate(`/play/${s.game}`);
   };
   // The player's own choice decides the level, so the round they were in does not feed the level rules.
   const change = (by: number) => {
@@ -147,6 +156,7 @@ export default function PlayGame() {
 
       <div className="mt-7">
         {done ? (
+          <>
           <section className="card-soft animate-gentle-pop p-8 text-center sm:p-12" role="status">
             <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent">
               <PartyPopper className="h-10 w-10" aria-hidden />
@@ -177,6 +187,8 @@ export default function PlayGame() {
               </Link>
             </div>
           </section>
+          <CoachCard game={game.id} level={done.level} onTry={tryCoach} />
+          </>
         ) : (
           <>
             {notice && (
