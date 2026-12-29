@@ -312,12 +312,9 @@ export const progressStore = {
   },
   /** Removes everything kept on this device. */
   reset() {
+    // Do not report success or discard the visible state if stored data could not be removed.
+    localStorage.removeItem(KEY);
     state = emptyProgress();
-    try {
-      localStorage.removeItem(KEY);
-    } catch {
-      /* nothing was stored */
-    }
     listeners.forEach((l) => l());
   },
   subscribe(l: () => void) {

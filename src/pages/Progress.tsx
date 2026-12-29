@@ -1,14 +1,22 @@
 import { ArrowRight, CalendarCheck, Flame, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import HabitCalendar from "@/components/HabitCalendar";
 import LevelChart from "@/components/LevelChart";
 import { useProgress } from "@/hooks/use-progress";
 import { GAMES } from "@/lib/games";
-import { currentStreak, dateKey, levelTimeline, longestStreak } from "@/lib/progress";
+import { currentStreak, dateKey, levelTimeline, longestStreak, progressStore } from "@/lib/progress";
 import { cn } from "@/lib/utils";
 
 export default function Progress() {
   const p = useProgress();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const deletion = useMutation({
+    mutationFn: async () => progressStore.reset(),
+    onSuccess: () => setConfirmOpen(false),
+  });
   const streak = currentStreak(p.days, dateKey(new Date()));
   const longest = longestStreak(p.days);
   const total = GAMES.reduce((n, g) => n + p.finished[g.id], 0);
@@ -85,6 +93,28 @@ export default function Progress() {
         </div>
         <HabitCalendar />
       </div>
+      <section className="card-soft mt-8 p-6">
+        <h2 className="text-2xl">Your data</h2>
+        <p className="mt-2 text-lg text-muted-foreground">Delete all progress saved in this browser, including your levels, streaks and round history. This cannot be undone.</p>
+        <p className="mt-2 text-muted-foreground">This app does not save your progress to an account. This button cannot remove AI service request logs.</p>
+        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialogTrigger asChild>
+            <button className="btn-soft mt-4" onClick={() => deletion.reset()}>Delete my data</button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-2xl">Delete all your saved progress?</AlertDialogTitle>
+              <AlertDialogDescription className="text-lg">Your days played, games finished, levels, streaks and round history in this browser will be cleared. This cannot be undone. AI service request logs cannot be removed here.</AlertDialogDescription>
+            </AlertDialogHeader>
+            {deletion.isError && <p role="alert">Your data could not be cleared. Please allow browser storage and try again.</p>}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deletion.isPending} className="text-lg">Cancel</AlertDialogCancel>
+              <button className="btn-play" disabled={deletion.isPending} onClick={() => deletion.mutate()}>{deletion.isPending ? "Deleting…" : "Yes, delete my data"}</button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        {deletion.isSuccess && <p role="status" className="mt-4">Your saved progress has been deleted from this browser.</p>}
+      </section>
     </>
   );
 }

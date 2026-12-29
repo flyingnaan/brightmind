@@ -22,6 +22,18 @@ export default function HowItWorks() {
           </section>
         ))}
       </div>
+      <div className="mt-8 grid gap-5 md:grid-cols-3">
+        {[
+          { title: "Who this is for", text: "Older adults who want calm, untimed games." },
+          { title: "What this is not", text: "Not a medical tool. It does not prevent, detect or treat dementia or memory loss." },
+          { title: "Your data", text: "Progress stays in this browser. The AI coach receives only game results, never your name." },
+        ].map(({ title, text }) => (
+          <section key={title} className="card-soft p-7">
+            <h2 className="text-2xl">{title}</h2>
+            <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{text}</p>
+          </section>
+        ))}
+      </div>
       <section className="mt-8 flex flex-wrap items-center justify-between gap-5 rounded-3xl border border-hero-line bg-hero p-8">
         <div>
           <h2 className="text-3xl">Make it a moment for yourself.</h2>

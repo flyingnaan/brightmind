@@ -10,7 +10,8 @@
 - [ ] Account page: optional email-link sign-in, sign out, "Delete my data" (saving code exists but is not switched on; delete function not yet deployed)
 - [ ] My Progress: week/month counts, encouragement line (level-over-time charts done)
 - [ ] Admin totals page for the owner only (server-checked)
-- [ ] How It Works: plain-words note on what is collected
+- [x] How It Works: who it is for, not a medical tool, and data notes
+- [x] My Progress: confirmed deletion of all browser progress, with AI log limitation disclosed (no cloud progress rows stored)
 
 - [x] Report this session’s recorded credit usage (6.30 credits for today’s five completed requests; current request excluded)
 
