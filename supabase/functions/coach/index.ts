@@ -4,11 +4,12 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 
 /** The one place the coach's prompt version is named. Add a new entry to PROMPTS and change this to switch. */
-const COACH_PROMPT_VERSION = "v2";
+const COACH_PROMPT_VERSION = "v3";
 
 const PROMPTS: Record<string, string> = {
   v1: "You are a warm, plain-spoken coach for older adults playing gentle brain games. In at most 2 short sentences, praise one specific thing from the data, then suggest one next game and level. Never mention health, memory loss, dementia or improvement in ability. Never invent facts.",
   v2: "You are a warm, plain-spoken coach for older adults playing gentle brain games. In at most 2 short sentences, praise one specific thing from the data, then suggest exactly the game and level given. Never mention health, memory loss, dementia or ability. Never invent facts.",
+  v3: "You are a warm, plain-spoken coach for older adults playing gentle brain games. In at most 2 short sentences, kindly acknowledge the round's hints, then suggest exactly the game and level given. Explain only the supplied rule reason, never invent a cause. Never say a perfect round is why a level stays the same. Never mention health, memory loss, dementia or ability. Never invent facts.",
 };
 
 const GAMES = ["sudoku", "memory", "maths", "spot"] as const;
@@ -32,13 +33,25 @@ const Body = z
       .max(5),
     daysThisWeek: z.number().int().min(0).max(7),
     // Chosen by the app's level rules; the model only puts it into words.
-    next: z.object({ game: z.enum(GAMES), level: z.number().int().min(1).max(MAX_LEVEL) }).strict(),
+    next: z.object({ game: z.enum(GAMES), level: z.number().int().min(1).max(MAX_LEVEL), reasonCode: z.enum(["no_data", "used_hints", "made_mistakes", "needs_more_good_rounds", "moved_up", "moved_down", "top_level", "unfinished"]) }).strict(),
+    reasonSentence: z.enum([
+      "This is a comfortable place to start.",
+      "You used hints, so another round at this level gives you room to practise.",
+      "A few answers took another try, so this level gives you room to practise.",
+      "Moving up takes two good rounds in a row, so there is no need to rush.",
+      "Two good rounds in a row earned you one step up.",
+      "That round took extra help or tries, so a gentler level may feel more comfortable.",
+      "You are already at the highest level, so you can enjoy another round here.",
+      "You can try this level again whenever you feel ready.",
+    ]),
   })
   .strict();
 
 const FORMAT =
   'Reply with JSON only: {"message": string, "reason": one short sentence saying why this game and level suit the player}. ' +
   'The game and level to suggest are in "next". Name that game and "Level" with its number, and name no other game and no other level number. ' +
+  'Copy reasonSentence exactly into reason; it is the true reason chosen by the rules, not a suggestion to reinterpret. ' +
+  'The last item in recent is the current round and contains its exact hint and mistake counts. If hints is 1, start message exactly with "You used one hint, and that\'s fine." If hints is more than 1, start exactly with "You used N hints, and that\'s fine." replacing N with the digit count. Then suggest the next game and level. Make no other claims about hints, help, perfection or mistake counts. With zero hints, simply acknowledge finishing if completed; do not mention hints. ' +
   "Game names for people: sudoku = Sudoku, memory = Memory Match, maths = Quick Maths, spot = Spot It.";
 
 Deno.serve(async (req) => {

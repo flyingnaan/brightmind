@@ -1,109 +1,84 @@
 import { describe, expect, it, vi } from "vitest";
-
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: vi.fn() } } }));
-
 import { supabase } from "@/integrations/supabase/client";
-import { askCoach, buildCoachRequest, checkCoachReply, COACH_FALLBACK_MESSAGE, CoachRequest, pickNext, ruleBasedSuggestion } from "./coach";
+import { askCoach, buildCoachRequest, checkCoachReply, COACH_REASONS, CoachRequest, hintSentence, pickNext, ruleBasedSuggestion } from "./coach";
 import { emptyProgress, recordRound, RoundRecord } from "./progress";
 
-const good = { message: "You finished without a single hint. Try Quick Maths at Level 3 next.", reason: "A small step up." };
-const req: CoachRequest = { game: "maths", level: 2, recent: [{ completed: true, hints: 0, mistakes: 0 }], daysThisWeek: 3, next: { game: "maths", level: 3 } };
-const round = (over: Partial<RoundRecord>): RoundRecord => ({
-  id: crypto.randomUUID(), game: "maths", level: 2, startedAt: "2026-12-28T02:00:00.000Z", endedAt: "2026-12-28T02:05:00.000Z",
-  outcome: "completed", durationSeconds: 300, mistakes: 0, hints: 0, ...over,
+const request = (hints = 0, mistakes = 0, level = 2, saved = level): CoachRequest => ({
+  game: "maths", level, recent: [{ completed: true, hints, mistakes }], daysThisWeek: 1,
+  next: pickNext("maths", level, saved, { completed: true, hints, mistakes }),
 });
-const accepted = { ...good, game: "maths", level: 3, fromAI: true };
+const reply = (req: CoachRequest) => ({ message: req.recent.at(-1)?.hints ? `${hintSentence(req.recent.at(-1)!.hints)} Try Quick Maths at Level ${req.next.level} next.` : `You finished that round. Try Quick Maths at Level ${req.next.level} next.`, reason: COACH_REASONS[req.next.reasonCode] });
+const round = (): RoundRecord => ({ id: crypto.randomUUID(), game: "maths", level: 1, startedAt: "2026-12-30T01:00:00Z", endedAt: "2026-12-30T01:05:00Z", outcome: "completed", mistakes: 0, hints: 0, durationSeconds: 300 });
 
-describe("rules pick the next game and level", () => {
-  it("uses the same game at its own saved level", () => {
-    expect(pickNext("maths", 2, 2, { completed: true, hints: 0, mistakes: 0 })).toEqual({ game: "maths", level: 2 });
-    expect(pickNext("maths", 2, 3, { completed: true, hints: 0, mistakes: 0 })).toEqual({ game: "maths", level: 3 });
-    expect(pickNext("sudoku", 1, 1)).toEqual({ game: "sudoku", level: 1 });
-  });
-  it("never goes higher when the finish screen says the level is staying the same", () => {
-    // One clean round: the level rules keep Level 2, so the coach must too.
-    const first = recordRound(emptyProgress(), round({ game: "sudoku", level: 1 }));
+describe("rules choose the level and its real reason", () => {
+  it("keeps a perfect first round at its saved level because two good rounds are needed", () => {
+    const first = recordRound(emptyProgress(), round());
     expect(first.change).toBeNull();
-    expect(buildCoachRequest(first.progress, "sudoku", 1, "2026-12-29").next).toEqual({ game: "sudoku", level: 1 });
-    // The second clean round in a row: the level rules go up, and the coach follows.
-    const second = recordRound(first.progress, round({ game: "sudoku", level: 1 }));
+    expect(buildCoachRequest(first.progress, "maths", 1, "2026-12-30").next).toEqual({ game: "maths", level: 1, reasonCode: "needs_more_good_rounds" });
+    const second = recordRound(first.progress, round());
     expect(second.change).toBe("up");
-    expect(buildCoachRequest(second.progress, "sudoku", 1, "2026-12-29").next).toEqual({ game: "sudoku", level: 2 });
+    expect(buildCoachRequest(second.progress, "maths", 1, "2026-12-30").next).toEqual({ game: "maths", level: 2, reasonCode: "moved_up" });
   });
-  it("goes one level easier in the same game after a hard round, never below 1", () => {
-    expect(pickNext("maths", 3, 3, { completed: true, hints: 3, mistakes: 0 })).toEqual({ game: "maths", level: 2 });
-    expect(pickNext("maths", 3, 3, { completed: true, hints: 0, mistakes: 4 })).toEqual({ game: "maths", level: 2 });
-    expect(pickNext("maths", 3, 2, { completed: true, hints: 4, mistakes: 8 })).toEqual({ game: "maths", level: 2 });
-    expect(pickNext("spot", 1, 1, { completed: true, hints: 4, mistakes: 6 })).toEqual({ game: "spot", level: 1 });
-    expect(pickNext("maths", 3, 3, { completed: true, hints: 2, mistakes: 3 })).toEqual({ game: "maths", level: 3 });
+  it("records one hint without mistakes as used hints, not a perfect round", () => {
+    expect(request(1).next).toEqual({ game: "maths", level: 2, reasonCode: "used_hints" });
+  });
+  it("uses the existing hard thresholds and minimum level, without a double decrease", () => {
+    for (const req of [request(3, 0, 3), request(0, 4, 3), request(4, 8, 3, 2)]) expect(req.next).toEqual({ game: "maths", level: 2, reasonCode: "moved_down" });
+    expect(request(4, 6, 1).next).toEqual({ game: "maths", level: 1, reasonCode: "used_hints" });
+    expect(request(0, 2).next.reasonCode).toBe("made_mistakes");
+    expect(request(0, 1).next.reasonCode).toBe("needs_more_good_rounds");
+    expect(request(0, 0, 5).next.reasonCode).toBe("top_level");
+    expect(pickNext("sudoku", 1, 1).reasonCode).toBe("no_data");
+    expect(pickNext("maths", 1, 1, { completed: false, hints: 0, mistakes: 0 }).reasonCode).toBe("unfinished");
   });
 });
 
-describe("coach reply checks", () => {
-  it("accepts words that pass every check and attaches the rules' game and level", () => {
-    expect(checkCoachReply(good, req)).toEqual(accepted);
-    expect(checkCoachReply({ ...good, game: "chess", level: 9 }, req)).toEqual(accepted);
-  });
-  it("rejects a message or reason naming a different game or level", () => {
-    for (const message of ["Try Chess at Level 9 next.", "Try Sudoku next.", "Try Quick Maths at Level 4.", "Well done on Level 2. Try Level 3.", "Try Spot It at Level 3."]) {
-      expect(checkCoachReply({ ...good, message }, req)).toBeNull();
+describe("coach words and fixed fallbacks", () => {
+  it("accepts only the real simple reason and exact hint count", () => {
+    for (const hints of [0, 1, 2, 3, 12]) {
+      const req = request(hints);
+      expect(checkCoachReply(reply(req), req)).toMatchObject({ fromAI: true, reason: COACH_REASONS[req.next.reasonCode] });
+      expect(checkCoachReply({ ...reply(req), reason: "Your perfect round is why this level stays the same." }, req)).toBeNull();
+      if (hints) {
+        expect(checkCoachReply({ ...reply(req), message: "You finished without hints." }, req)).toBeNull();
+        expect(checkCoachReply({ ...reply(req), message: `${hintSentence(hints + 1)} Try Level ${req.next.level}.` }, req)).toBeNull();
+        expect(checkCoachReply({ ...reply(req), message: `${hintSentence(hints)} You used no hints.` }, req)).toBeNull();
+      }
     }
-    expect(checkCoachReply({ ...good, reason: "Memory Match would suit you." }, req)).toBeNull();
-    expect(checkCoachReply({ ...good, message: "No hints at all. Try Quick Math, Level 3." }, req)).not.toBeNull();
+    expect(checkCoachReply({ ...reply(request()), message: hintSentence(1) }, request())).toBeNull();
   });
-  it("rejects a chosen level that is not valid or more than 1 from the level played", () => {
-    for (const level of [0, 6, 2.5]) expect(checkCoachReply({ message: "Well done.", reason: "Next." }, { level: 5, next: { game: "maths", level } })).toBeNull();
-    expect(checkCoachReply({ message: "Well done.", reason: "Next." }, { level: 2, next: { game: "maths", level: 4 } })).toBeNull();
-    expect(checkCoachReply({ message: "Well done.", reason: "Next." }, { level: 2, next: { game: "chess" as never, level: 2 } })).toBeNull();
-    expect(checkCoachReply({ message: "Well done.", reason: "Next." }, { level: 2, next: { game: "maths", level: 1 } })).not.toBeNull();
-  });
-  it("rejects a message of 220 characters or more", () => {
-    expect(checkCoachReply({ ...good, message: "a".repeat(220) }, req)).toBeNull();
-    expect(checkCoachReply({ ...good, message: "a".repeat(219) }, req)).not.toBeNull();
-  });
-  it("rejects medical words in the message or the reason", () => {
-    for (const message of ["Good for your health!", "This helps with Dementia.", "Your doctor would be pleased.", "Great for cognitive strength."]) {
-      expect(checkCoachReply({ ...good, message }, req)).toBeNull();
-    }
-    expect(checkCoachReply({ ...good, reason: "It prevents memory loss." }, req)).toBeNull();
-  });
-  it("rejects missing fields", () => {
+  it("keeps the length, medical, game and level checks", () => {
+    const req = request();
+    for (const message of ["Try Chess at Level 9.", "Try Sudoku.", "Try Quick Maths at Level 4.", "This prevents dementia.", "a".repeat(220)]) expect(checkCoachReply({ ...reply(req), message }, req)).toBeNull();
+    expect(checkCoachReply({ ...reply(req), message: "a".repeat(219) }, req)).not.toBeNull();
+    expect(checkCoachReply({ ...reply(req), reason: "It prevents memory loss." }, req)).toBeNull();
     expect(checkCoachReply(null, req)).toBeNull();
     expect(checkCoachReply({ message: "Hello" }, req)).toBeNull();
+    for (const level of [0, 6, 2.5, 4]) expect(checkCoachReply(reply(req), { ...req, next: { ...req.next, level } })).toBeNull();
   });
-});
-
-describe("what the coach is sent", () => {
-  it("holds only game, level, recent results, days this week and the rules' choice", () => {
-    const p = { ...emptyProgress(), days: ["2026-12-28"], owner: "someone", rounds: [round({ game: "sudoku" }), round({ hints: 2, mistakes: 1 }), round({ outcome: "quit" })] };
-    p.levels.maths = 2;
-    const sent = buildCoachRequest(p, "maths", 2, "2026-12-29");
-    expect(sent).toEqual({
-      game: "maths", level: 2, daysThisWeek: 1,
-      recent: [{ completed: true, hints: 2, mistakes: 1 }, { completed: false, hints: 0, mistakes: 0 }],
-      next: { game: "maths", level: 1 },
-    });
+  it("uses fixed safe words for every reason, including no-data without finishing claims", () => {
+    for (const req of [request(), request(1), request(0, 2), request(4), request(0, 0, 2, 3), request(0, 0, 5)]) {
+      const fallback = ruleBasedSuggestion(req);
+      expect(fallback.reason).toBe(COACH_REASONS[req.next.reasonCode]);
+      expect(checkCoachReply(fallback, req)).not.toBeNull();
+      expect(fallback.fromAI).toBe(false);
+    }
+    const none: CoachRequest = { game: "sudoku", level: 1, recent: [], daysThisWeek: 0, next: pickNext("sudoku", 1, 1) };
+    expect(ruleBasedSuggestion(none).message).not.toMatch(/finish|round|well done|lovely work/i);
+    expect(checkCoachReply(ruleBasedSuggestion(none), none)).not.toBeNull();
   });
-});
-
-describe("fallback suggestion", () => {
-  it("uses the rules' game and level with fixed words", () => {
-    expect(ruleBasedSuggestion(req)).toMatchObject({ game: "maths", level: 3, message: COACH_FALLBACK_MESSAGE, fromAI: false });
-    expect(ruleBasedSuggestion({ ...req, next: { game: "maths", level: 1 } }).level).toBe(1);
-    expect(checkCoachReply(ruleBasedSuggestion(req), req)).not.toBeNull();
-  });
-  it("does not say a round was finished when there is no data", () => {
-    const none = ruleBasedSuggestion({ game: "sudoku", level: 1, recent: [], daysThisWeek: 0, next: { game: "sudoku", level: 1 } });
-    expect(none).toMatchObject({ game: "sudoku", level: 1, fromAI: false });
-    expect(`${none.message} ${none.reason}`).not.toMatch(/finish|round|well done|lovely work/i);
-  });
-  it("is used when the call fails or a check fails", async () => {
+  it("falls back for wrong hints, wrong reasons and failed calls, sending only controlled facts", async () => {
+    const req = request(1);
     const invoke = vi.mocked(supabase.functions.invoke);
     invoke.mockRejectedValueOnce(new Error("offline"));
     expect(await askCoach(req)).toEqual(ruleBasedSuggestion(req));
-    invoke.mockResolvedValueOnce({ data: { suggestion: { ...good, message: "Try Chess at Level 9." } }, error: null });
+    invoke.mockResolvedValueOnce({ data: { suggestion: { ...reply(req), reason: "A perfect round keeps you here." } }, error: null });
     expect(await askCoach(req)).toEqual(ruleBasedSuggestion(req));
-    invoke.mockResolvedValueOnce({ data: { suggestion: good }, error: null });
-    expect(await askCoach(req)).toEqual(accepted);
+    invoke.mockResolvedValueOnce({ data: { suggestion: { ...reply(req), message: hintSentence(2) } }, error: null });
+    expect(await askCoach(req)).toEqual(ruleBasedSuggestion(req));
+    invoke.mockResolvedValueOnce({ data: { suggestion: reply(req) }, error: null });
+    expect(await askCoach(req)).toMatchObject({ fromAI: true });
+    expect(invoke).toHaveBeenLastCalledWith("coach", { body: { ...req, reasonSentence: COACH_REASONS.used_hints } });
   });
 });

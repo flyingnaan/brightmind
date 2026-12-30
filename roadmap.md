@@ -21,3 +21,5 @@
 - [x] Hidden /coach-test page: eight fixed cases, shared safety checks, fallback and prompt-version reporting
 - [x] Singular weekly counts; Memory Try again and recorded-round label; Quick Maths keyboard and Level 1 operands 6–20
 - [x] Coach v2: rules pick the game and level, AI writes only the message and reason; /coach-test shows expected game and level
+
+- [x] Coach v3: true rule reasons and hint counts, fixed safe explanations, two extra test cases

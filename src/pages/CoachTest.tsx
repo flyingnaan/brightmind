@@ -29,10 +29,10 @@ export default function CoachTest() {
     <>
       <p className="eyebrow text-secondary">Coach checks</p>
       <h1 className="mt-4 text-4xl tracking-tighter sm:text-5xl">Coach test</h1>
-      <p className="mt-3 text-lg text-muted-foreground">Eight fixed cases using the same checks and fallback as My coach. Run tests makes five real coach calls; missing data and the last two cases do not call AI. Real calls use AI credits.</p>
+      <p className="mt-3 text-lg text-muted-foreground">Ten fixed cases using the same checks and fallback as My coach. Run tests makes seven real coach calls; missing data and the two mocked cases do not call AI. Real calls use AI credits.</p>
       <p className="mt-2 text-muted-foreground">Pass means the suggested game and level match the expected ones, and the live reply passed the coach checks, or an intentionally invalid reply was rejected with a safe fallback. It does not grade the quality of the advice. Mock cases show the prompt version returned during this run; if none was returned, it is marked unavailable.</p>
       <button className="btn-blue mt-5" disabled={running} onClick={run}>{running ? "Running tests…" : "Run tests"}</button>
-      <p role="status" className="mt-3">{running ? `${results.length} of 8 cases finished` : results.length ? `${results.filter((r) => r.passed).length} passed · ${results.filter((r) => !r.passed).length} failed` : "No tests run yet."}</p>
+      <p role="status" className="mt-3">{running ? `${results.length} of ${COACH_TEST_CASES.length} cases finished` : results.length ? `${results.filter((r) => r.passed).length} passed · ${results.filter((r) => !r.passed).length} failed` : "No tests run yet."}</p>
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         {COACH_TEST_CASES.map((test) => {
           const result = results.find((r) => r.name === test.name);
